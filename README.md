@@ -1,4 +1,75 @@
 
+# pipelines-javascript-docker
+
+A sample Node.js + Express application demonstrating a complete CI/CD pipeline using **Azure Pipelines**, **Docker**, and **Kubernetes (AKS)**. It covers building a container image, pushing it to Azure Container Registry, and deploying to a Kubernetes cluster — including automatic preview environments for pull requests.
+
+## Repository Structure
+
+```
+pipelines-javascript-docker/
+├── app/
+│   ├── server.js          # Express HTTP server (port 8080, single GET /)
+│   ├── package.json       # npm manifest — only dependency is express
+│   ├── package-lock.json
+│   ├── Dockerfile         # node:8 image, npm ci --only=production
+│   └── .dockerignore
+├── manifests/
+│   ├── deployment.yml     # Kubernetes Deployment (1 replica)
+│   └── service.yml        # Kubernetes LoadBalancer Service (port 8080)
+├── azure-pipelines.yml    # Two-stage CI/CD pipeline definition
+├── LICENSE                # Creative Commons 4.0 (documentation)
+└── LICENSE-CODE           # MIT (code)
+```
+
+## CI/CD Pipeline
+
+The `azure-pipelines.yml` defines two stages that run on every push to `master` or on pull requests:
+
+```
+Commit / PR
+    │
+    ▼
+[Stage: Build]
+  • docker build -f app/Dockerfile
+  • docker push → agoracicdcontainerregistry.azurecr.io
+  • Upload manifests/ as pipeline artifact
+    │
+    ├── master branch ──► [Deploy: Production]
+    │                       namespace: default
+    │
+    └── pull request  ──► [Deploy: PR Preview]
+                            namespace: review-app-<PR_ID>
+                            Posts preview URL as PR comment
+```
+
+**Key pipeline variables:**
+
+| Variable | Value |
+|---|---|
+| Container registry | `agoracicdcontainerregistry.azurecr.io` |
+| Image repository | `pcarreiraspipelinesjavascriptdocker` |
+| Image tag | Azure Pipelines build ID |
+| Agent pool | `ubuntu-latest` |
+
+## Running Locally
+
+**Without Docker:**
+```bash
+cd app
+npm install
+npm start
+# Server listening at http://0.0.0.0:8080
+```
+
+**With Docker:**
+```bash
+docker build -t my-app ./app
+docker run -p 8080:8080 my-app
+# curl http://localhost:8080  →  Hello world again!
+```
+
+---
+
 # Contributing
 
 This project welcomes contributions and suggestions.  Most contributions require you to agree to a
